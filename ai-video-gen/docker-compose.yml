@@ -1,0 +1,42 @@
+version: "3.9"
+
+services:
+  # ── Python AI backend ────────────────────────────────────────────────────────
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: aivideo-backend
+    ports:
+      - "5000:5000"
+    volumes:
+      # Persist downloaded models so you don't re-download every restart
+      - model-cache:/root/.cache/huggingface
+      # Persist generated videos
+      - ./backend/outputs:/app/outputs
+    environment:
+      - PYTHONUNBUFFERED=1
+    # ── GPU support (comment out if you have no NVIDIA GPU) ──────────────────
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    restart: unless-stopped
+
+  # ── React frontend ───────────────────────────────────────────────────────────
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: aivideo-frontend
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  model-cache:
